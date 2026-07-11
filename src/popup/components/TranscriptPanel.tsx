@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import type { TranscriptLine } from '../../types'
 import { useI18n } from '../i18n'
+import { useCopyFeedback } from '../useCopyFeedback'
 
 interface Props { transcript: TranscriptLine[]; translating?: boolean }
 
@@ -12,16 +13,15 @@ function fmt(s: number) {
 export default function TranscriptPanel({ transcript, translating }: Props) {
   const { t } = useI18n()
   const [search, setSearch] = useState('')
-  const [copied, setCopied] = useState(false)
+  const { copied, copy } = useCopyFeedback()
 
-  const filtered = search
-    ? transcript.filter((l) => l.text.toLowerCase().includes(search.toLowerCase()))
-    : transcript
+  const filtered = useMemo(
+    () => (search ? transcript.filter((l) => l.text.toLowerCase().includes(search.toLowerCase())) : transcript),
+    [transcript, search],
+  )
 
   function copyAll() {
-    navigator.clipboard.writeText(transcript.map((l) => l.text).join(' '))
-    setCopied(true)
-    setTimeout(() => setCopied(false), 1800)
+    copy(transcript.map((l) => l.text).join(' '))
   }
 
   if (!transcript.length) {

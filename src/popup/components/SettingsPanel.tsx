@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { getDiagnostics, clearDiagnostics } from '../../diagnostics'
-
-export type Provider = 'anthropic' | 'openai'
+import type { Provider } from '../providerSettings'
 
 export default function SettingsPanel() {
   const [provider, setProvider] = useState<Provider>('anthropic')

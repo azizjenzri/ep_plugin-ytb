@@ -3,6 +3,8 @@ import type { VideoData } from '../../types'
 import { logDiagnostic } from '../../diagnostics'
 import { summarizeTranscript } from '../localSummary'
 import { useI18n } from '../i18n'
+import { useCopyFeedback } from '../useCopyFeedback'
+import { getProviderConfig, type Provider } from '../providerSettings'
 
 interface Props { data: VideoData }
 
@@ -12,8 +14,8 @@ export default function SummaryPanel({ data }: Props) {
   const [source, setSource] = useState<'local' | 'ai' | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
-  const [copied, setCopied] = useState(false)
-  const [activeProvider, setActiveProvider] = useState<'anthropic' | 'openai'>('anthropic')
+  const { copied, copy } = useCopyFeedback()
+  const [activeProvider, setActiveProvider] = useState<Provider>('anthropic')
 
   function generateLocal() {
     setError('')
@@ -27,12 +29,8 @@ export default function SummaryPanel({ data }: Props) {
   }
 
   async function generate() {
-    const result = await chrome.storage.local.get(['provider', 'apiKey', 'openaiApiKey'])
-    const provider = ((result.provider as string | undefined) ?? 'anthropic') as 'anthropic' | 'openai'
+    const { provider, apiKey } = await getProviderConfig()
     setActiveProvider(provider)
-    const apiKey = provider === 'openai'
-      ? (result.openaiApiKey as string | undefined)
-      : (result.apiKey as string | undefined)
 
     if (!apiKey) {
       setError(`Add your ${provider === 'openai' ? 'OpenAI' : 'Anthropic'} API key in Settings first.`)
@@ -103,12 +101,6 @@ Write only the bullet points, no intro sentence:`
     return json.choices[0].message.content
   }
 
-  function copy() {
-    navigator.clipboard.writeText(summary)
-    setCopied(true)
-    setTimeout(() => setCopied(false), 1800)
-  }
-
   return (
     <div className="flex flex-col gap-3">
       {error && (
@@ -155,7 +147,7 @@ Write only the bullet points, no intro sentence:`
           </div>
           <div className="flex gap-2">
             <button
-              onClick={copy}
+              onClick={() => copy(summary)}
               className={`flex-1 py-2 rounded-xl text-xs font-medium transition-all border ${
                 copied ? 'border-green-800/50 bg-green-900/20 text-green-400' : 'hover:opacity-80'
               }`}
