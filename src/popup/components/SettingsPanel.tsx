@@ -146,7 +146,7 @@ export default function SettingsPanel() {
       </div>
 
       <div className="pt-2 border-t text-center" style={{ borderColor: 'var(--border)' }}>
-        <p className="text-[10px]" style={{ color: 'var(--text-faint)' }}>EchoParrot v1.0 · YouTube Content Extractor</p>
+        <p className="text-[10px]" style={{ color: 'var(--text-faint)' }}>EchoParrot v1.0 · YouTube & Website Extractor</p>
       </div>
     </div>
   )

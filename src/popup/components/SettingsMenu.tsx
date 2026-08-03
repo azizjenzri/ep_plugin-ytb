@@ -5,6 +5,7 @@ import { useTheme, type ThemePreference } from '../theme'
 interface Props {
   onClose: () => void
   onOpenFullSettings: () => void
+  onOpenScraper: () => void
 }
 
 type Submenu = 'language' | 'theme' | null
@@ -41,6 +42,14 @@ function ThemeIcon() {
   )
 }
 
+function ScraperIcon() {
+  return (
+    <svg width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24" className="shrink-0">
+      <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+    </svg>
+  )
+}
+
 const THEME_OPTIONS: ThemePreference[] = ['light', 'dark', 'system']
 const THEME_LABEL_KEY = { light: 'themeLight', dark: 'themeDark', system: 'themeSystem' } as const
 
@@ -49,7 +58,7 @@ const THEME_LABEL_KEY = { light: 'themeLight', dark: 'themeDark', system: 'theme
  * Handles UI language and theme preference — separate from the full
  * Settings tab, which still owns API keys / diagnostics.
  */
-export default function SettingsMenu({ onClose, onOpenFullSettings }: Props) {
+export default function SettingsMenu({ onClose, onOpenFullSettings, onOpenScraper }: Props) {
   const { lang, setLang, t } = useI18n()
   const { preference, setPreference } = useTheme()
   const [submenu, setSubmenu] = useState<Submenu>(null)
@@ -92,6 +101,14 @@ export default function SettingsMenu({ onClose, onOpenFullSettings }: Props) {
           <ChevronRight />
         </button>
         <div className="h-px my-1" style={{ background: 'var(--border)' }} />
+        <button
+          onClick={() => { onOpenScraper(); onClose() }}
+          className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-medium text-left transition-colors hover:bg-white/5"
+          style={{ color: 'var(--text-primary)' }}
+        >
+          <ScraperIcon />
+          <span className="flex-1 text-left">{t('menuScraper')}</span>
+        </button>
         <button
           onClick={() => { onOpenFullSettings(); onClose() }}
           className="w-full px-2.5 py-2 rounded-lg text-xs text-left transition-colors hover:bg-white/5"

@@ -4,17 +4,19 @@ import TranscriptPanel from './components/TranscriptPanel'
 import SummaryPanel from './components/SummaryPanel'
 import SettingsPanel from './components/SettingsPanel'
 import SettingsMenu from './components/SettingsMenu'
+import ScraperPanel from './components/ScraperPanel'
+import FeatureChooser from './components/FeatureChooser'
 import { I18nContext, useI18nState, type Lang, type TranslationKey } from './i18n'
 import { useTheme } from './theme'
 import type { VideoData, ExtractState, TranscriptLine } from '../types'
 
-type Tab = 'info' | 'transcript' | 'summary' | 'settings'
+type Feature = 'chooser' | 'video' | 'url' | 'settings'
+type Tab = 'info' | 'transcript' | 'summary'
 
 const TAB_LABELS: Record<Tab, TranslationKey> = {
   info: 'tabInfo',
   transcript: 'tabTranscript',
   summary: 'tabSummary',
-  settings: 'tabSettings',
 }
 const TAB_ORDER: Tab[] = ['info', 'transcript', 'summary']
 
@@ -22,6 +24,7 @@ export default function App() {
   const i18n = useI18nState()
   useTheme() // applies + persists the theme preference as a side effect
 
+  const [feature, setFeature] = useState<Feature>('chooser')
   const [tab, setTab] = useState<Tab>('info')
   const [state, setState] = useState<ExtractState>('idle')
   const [data, setData] = useState<VideoData | null>(null)
@@ -95,10 +98,25 @@ export default function App() {
 
   return (
     <I18nContext.Provider value={i18n}>
-      <div className="flex flex-col min-h-[560px] relative" style={{ background: 'var(--bg-app)' }}>
+      <div
+        className={`flex flex-col relative ${feature === 'chooser' ? '' : 'min-h-[560px]'}`}
+        style={{ background: 'var(--bg-app)' }}
+      >
 
         {/* Header */}
         <div className="flex items-center gap-3 px-4 py-3 border-b" style={{ background: 'var(--bg-header)', borderColor: 'var(--border)' }}>
+          {feature !== 'chooser' && (
+            <button
+              onClick={() => setFeature('chooser')}
+              className="transition-colors p-1 -ml-1 rounded hover:opacity-80"
+              style={{ color: 'var(--text-faint)' }}
+              aria-label={t('back')}
+            >
+              <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.75" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" />
+              </svg>
+            </button>
+          )}
           <div className="w-8 h-8 rounded-lg bg-red-600 flex items-center justify-center shrink-0 overflow-hidden">
             <img src="/icons/mainelogo.png" className="w-6 h-6 object-contain" alt={t('appName')} />
           </div>
@@ -119,95 +137,114 @@ export default function App() {
         </div>
 
         {menuOpen && (
-          <SettingsMenu onClose={() => setMenuOpen(false)} onOpenFullSettings={() => setTab('settings')} />
+          <SettingsMenu
+            onClose={() => setMenuOpen(false)}
+            onOpenFullSettings={() => { setFeature('settings'); setMenuOpen(false) }}
+            onOpenScraper={() => { setFeature('url'); setMenuOpen(false) }}
+          />
         )}
 
         {/* Body */}
         <div className="flex-1 flex flex-col">
-          {!isYouTube ? (
-            <div className="flex-1 flex flex-col items-center justify-center gap-4 p-8 text-center">
-              <div className="w-16 h-16 rounded-2xl border flex items-center justify-center" style={{ background: 'var(--bg-panel)', borderColor: 'var(--border)' }}>
-                <svg width="28" height="28" fill="none" stroke="#dc2626" strokeWidth="1.5" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="m15.75 10.5 4.72-4.72a.75.75 0 0 1 1.28.53v11.38a.75.75 0 0 1-1.28.53l-4.72-4.72M4.5 18.75h9a2.25 2.25 0 0 0 2.25-2.25v-9a2.25 2.25 0 0 0-2.25-2.25h-9A2.25 2.25 0 0 0 2.25 7.5v9a2.25 2.25 0 0 0 2.25 2.25Z" />
-                </svg>
-              </div>
-              <div>
-                <p className="font-medium text-sm mb-1" style={{ color: 'var(--text-primary)' }}>{t('noVideoTitle')}</p>
-                <p className="text-xs leading-relaxed whitespace-pre-line" style={{ color: 'var(--text-muted)' }}>{t('noVideoBody')}</p>
-              </div>
+          {feature === 'chooser' && (
+            <FeatureChooser
+              isYouTube={isYouTube}
+              onPickVideo={() => setFeature('video')}
+              onPickUrl={() => setFeature('url')}
+            />
+          )}
+
+          {feature === 'settings' && (
+            <div className="flex-1 px-4 py-4">
+              <SettingsPanel />
             </div>
-          ) : (
-            <>
-              {/* Extract button / status */}
-              <div className="px-4 pt-4">
-                {state === 'idle' && (
-                  <button
-                    onClick={startExtraction}
-                    className="w-full py-2.5 rounded-xl bg-red-600 hover:bg-red-500 active:bg-red-700 text-white font-semibold text-sm transition-all duration-150 shadow-lg shadow-red-900/30"
-                  >
-                    {t('extract')}
-                  </button>
-                )}
+          )}
 
-                {state === 'extracting' && (
-                  <div className="w-full py-2.5 rounded-xl border flex items-center justify-center gap-3" style={{ background: 'var(--bg-panel-alt)', borderColor: 'var(--border)' }}>
-                    <div className="w-4 h-4 border-2 border-red-500 border-t-transparent rounded-full animate-spin" />
-                    <span className="text-sm" style={{ color: 'var(--text-muted)' }}>{t('extracting')}</span>
-                  </div>
-                )}
+          {feature === 'url' && (
+            <div className="flex-1 px-4 py-4">
+              <ScraperPanel />
+            </div>
+          )}
 
-                {state === 'done' && (
-                  <button
-                    onClick={startExtraction}
-                    className="w-full py-2 rounded-xl border text-xs font-medium transition-all duration-150 hover:opacity-80"
-                    style={{ borderColor: 'var(--border-strong)', color: 'var(--text-muted)' }}
-                  >
-                    {t('reExtract')}
-                  </button>
-                )}
-
-                {error && (
-                  <div className="mt-3 flex items-start gap-2 p-3 rounded-xl bg-red-950/40 border border-red-900/40">
-                    <span className="text-red-400 text-xs leading-relaxed">{error}</span>
-                  </div>
-                )}
-              </div>
-
-              {/* Tabs */}
-              {state === 'done' && data && (
-                <>
-                  <div className="flex gap-1 px-4 mt-4">
-                    {TAB_ORDER.map((id) => (
-                      <button
-                        key={id}
-                        onClick={() => setTab(id)}
-                        className={`flex-1 py-1.5 rounded-lg text-xs font-medium transition-all duration-150 ${
-                          tab === id ? 'bg-red-600 text-white shadow-md shadow-red-900/30' : 'hover:bg-white/5'
-                        }`}
-                        style={tab === id ? undefined : { color: 'var(--text-muted)' }}
-                      >
-                        {t(TAB_LABELS[id])}
-                      </button>
-                    ))}
-                  </div>
-
-                  <div className="flex-1 px-4 py-4 overflow-y-auto">
-                    {tab === 'info' && <MetadataPanel meta={data.metadata} />}
-                    {tab === 'transcript' && (
-                      <TranscriptPanel transcript={data.transcript} translating={translatingTranscript} />
-                    )}
-                    {tab === 'summary' && <SummaryPanel data={data} />}
-                    {tab === 'settings' && <SettingsPanel />}
-                  </div>
-                </>
-              )}
-
-              {tab === 'settings' && state !== 'done' && (
-                <div className="flex-1 px-4 py-4">
-                  <SettingsPanel />
+          {feature === 'video' && (
+            !isYouTube ? (
+              <div className="flex-1 flex flex-col items-center justify-center gap-4 p-8 text-center">
+                <div className="w-16 h-16 rounded-2xl border flex items-center justify-center" style={{ background: 'var(--bg-panel)', borderColor: 'var(--border)' }}>
+                  <svg width="28" height="28" fill="none" stroke="#dc2626" strokeWidth="1.5" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="m15.75 10.5 4.72-4.72a.75.75 0 0 1 1.28.53v11.38a.75.75 0 0 1-1.28.53l-4.72-4.72M4.5 18.75h9a2.25 2.25 0 0 0 2.25-2.25v-9a2.25 2.25 0 0 0-2.25-2.25h-9A2.25 2.25 0 0 0 2.25 7.5v9a2.25 2.25 0 0 0 2.25 2.25Z" />
+                  </svg>
                 </div>
-              )}
-            </>
+                <div>
+                  <p className="font-medium text-sm mb-1" style={{ color: 'var(--text-primary)' }}>{t('noVideoTitle')}</p>
+                  <p className="text-xs leading-relaxed whitespace-pre-line" style={{ color: 'var(--text-muted)' }}>{t('noVideoBody')}</p>
+                </div>
+              </div>
+            ) : (
+              <>
+                {/* Extract button / status */}
+                <div className="px-4 pt-4">
+                  {state === 'idle' && (
+                    <button
+                      onClick={startExtraction}
+                      className="w-full py-2.5 rounded-xl bg-red-600 hover:bg-red-500 active:bg-red-700 text-white font-semibold text-sm transition-all duration-150 shadow-lg shadow-red-900/30"
+                    >
+                      {t('extract')}
+                    </button>
+                  )}
+
+                  {state === 'extracting' && (
+                    <div className="w-full py-2.5 rounded-xl border flex items-center justify-center gap-3" style={{ background: 'var(--bg-panel-alt)', borderColor: 'var(--border)' }}>
+                      <div className="w-4 h-4 border-2 border-red-500 border-t-transparent rounded-full animate-spin" />
+                      <span className="text-sm" style={{ color: 'var(--text-muted)' }}>{t('extracting')}</span>
+                    </div>
+                  )}
+
+                  {state === 'done' && (
+                    <button
+                      onClick={startExtraction}
+                      className="w-full py-2 rounded-xl border text-xs font-medium transition-all duration-150 hover:opacity-80"
+                      style={{ borderColor: 'var(--border-strong)', color: 'var(--text-muted)' }}
+                    >
+                      {t('reExtract')}
+                    </button>
+                  )}
+
+                  {error && (
+                    <div className="mt-3 flex items-start gap-2 p-3 rounded-xl bg-red-950/40 border border-red-900/40">
+                      <span className="text-red-400 text-xs leading-relaxed">{error}</span>
+                    </div>
+                  )}
+                </div>
+
+                {/* Tabs */}
+                {state === 'done' && data && (
+                  <>
+                    <div className="flex gap-1 px-4 mt-4">
+                      {TAB_ORDER.map((id) => (
+                        <button
+                          key={id}
+                          onClick={() => setTab(id)}
+                          className={`flex-1 py-1.5 rounded-lg text-xs font-medium transition-all duration-150 ${
+                            tab === id ? 'bg-red-600 text-white shadow-md shadow-red-900/30' : 'hover:bg-white/5'
+                          }`}
+                          style={tab === id ? undefined : { color: 'var(--text-muted)' }}
+                        >
+                          {t(TAB_LABELS[id])}
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="flex-1 px-4 py-4 overflow-y-auto">
+                      {tab === 'info' && <MetadataPanel meta={data.metadata} />}
+                      {tab === 'transcript' && (
+                        <TranscriptPanel transcript={data.transcript} translating={translatingTranscript} />
+                      )}
+                      {tab === 'summary' && <SummaryPanel data={data} />}
+                    </div>
+                  </>
+                )}
+              </>
+            )
           )}
         </div>
       </div>
