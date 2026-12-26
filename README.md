@@ -1,32 +1,46 @@
-# React + TypeScript + Vite
+# EchoParrot YouTube Extractor
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+A Chrome extension that extracts the transcript and metadata of a YouTube video and summarises it, either offline or with an AI model of your choice.
 
-Currently, two official plugins are available:
+## Features
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- **Metadata:** title, channel, views, duration, upload date and URL
+- **Transcript:** full timestamped text of videos that have captions
+- **Quick summary:** a local extractive summariser that needs no API key and makes no network request
+- **AI summary:** optional, using your own Anthropic or OpenAI API key
+- **Interface:** English, French, Spanish, German and Arabic
 
-## React Compiler
+## How the quick summary works
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+The summariser counts the meaningful terms in the whole transcript, scores each caption line by the average importance of its words, then keeps the best lines in chronological order. Its stop-word list is English, so it works best on English videos.
 
-## Expanding the Oxlint configuration
+## Getting started
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+git clone https://github.com/azizjenzri/ep_plugin-ytb.git
+cd ep_plugin-ytb
+npm install
+npm run build
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Open `chrome://extensions`, turn on Developer mode, choose **Load unpacked** and select the `dist` folder. Then open a YouTube video and click the extension icon.
+
+## Development
+
+| Command | Purpose |
+|---|---|
+| `npm run build` | Type-check and build the extension |
+| `npm test` | Run the unit tests |
+| `npm run lint` | Lint the code |
+
+## Built with
+
+React 19, TypeScript, Vite, Tailwind CSS, Vitest and Manifest V3.
+
+## Privacy
+
+API keys are kept in the browser's local extension storage. When you request an AI summary, the video's title, channel, duration and the first 8,000 characters of its transcript are sent to the provider you selected. The quick summary sends nothing.
+
+## Related
+
+[EchoParrot-extension](https://github.com/azizjenzri/EchoParrot-extension) includes YouTube extraction alongside a dialer and a website scraper.
